@@ -2,9 +2,20 @@
     <ui:Style src="MudFight.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <ui:VisualElement name="play" class="layer" picking-mode="Ignore">
+            <ui:VisualElement name="screenMud" class="layer" picking-mode="Ignore" />
             <ui:VisualElement name="aiming" class="layer" picking-mode="Ignore">
                 <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore">
-                    <ui:VisualElement class="crosshair__dot" picking-mode="Ignore" />
+                    <ui:VisualElement name="barLeft" class="crosshair__bar crosshair__bar--across" picking-mode="Ignore" />
+                    <ui:VisualElement name="barRight" class="crosshair__bar crosshair__bar--across" picking-mode="Ignore" />
+                    <ui:VisualElement name="barUp" class="crosshair__bar crosshair__bar--upright" picking-mode="Ignore" />
+                    <ui:VisualElement name="barDown" class="crosshair__bar crosshair__bar--upright" picking-mode="Ignore" />
+                    <ui:VisualElement name="hitMarker" class="hit-marker hidden" picking-mode="Ignore">
+                        <ui:VisualElement name="hitLeft" class="hit-marker__bar hit-marker__bar--across" picking-mode="Ignore" />
+                        <ui:VisualElement name="hitRight" class="hit-marker__bar hit-marker__bar--across" picking-mode="Ignore" />
+                        <ui:VisualElement name="hitUp" class="hit-marker__bar hit-marker__bar--upright" picking-mode="Ignore" />
+                        <ui:VisualElement name="hitDown" class="hit-marker__bar hit-marker__bar--upright" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="hitScore" class="hit-score hidden" picking-mode="Ignore" />
                     <ui:VisualElement name="meter" class="meter hidden" picking-mode="Ignore">
                         <ui:VisualElement name="meterFill" class="meter__fill" picking-mode="Ignore" />
                     </ui:VisualElement>
@@ -13,15 +24,17 @@
                     <ui:Label name="promptLabel" class="panel prompt__label" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="panel shirt-panel" picking-mode="Ignore">
-                <ui:Label name="shirtPercent" class="shirt-percent" text="100%" picking-mode="Ignore" />
-                <ui:Label class="shirt-caption" text="clean" picking-mode="Ignore" />
-                <ui:VisualElement name="handful1" class="handful" picking-mode="Ignore" />
-                <ui:VisualElement name="handful2" class="handful" picking-mode="Ignore" />
-                <ui:VisualElement name="handful3" class="handful" picking-mode="Ignore" />
+            <ui:VisualElement class="panel vitals" picking-mode="Ignore">
+                <ui:Label name="shirtPercent" class="big-number vitals__percent" text="100%" picking-mode="Ignore" />
+                <ui:Label class="ammo__caption" text="clean" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="ammo" class="panel ammo" picking-mode="Ignore">
+                <ui:Label name="ammoCount" class="big-number" text="0" picking-mode="Ignore" />
+                <ui:Label name="ammoMax" class="ammo__caption" text="/ 5 mud" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="standings" class="panel standings" picking-mode="Ignore" />
-            <ui:Label class="panel controls" text="Hold E: scoop mud&#10;Hold left mouse: aim, let go to throw&#10;R: start again" picking-mode="Ignore" />
+            <ui:VisualElement name="feed" class="feed" picking-mode="Ignore" />
+            <ui:VisualElement name="controls" class="panel controls" picking-mode="Ignore" />
             <ui:Label name="clock" class="panel clock hidden" text="2:00" picking-mode="Ignore" />
             <ui:Label name="announcement" class="announcement hidden" picking-mode="Ignore" />
         </ui:VisualElement>
@@ -30,7 +43,7 @@
                 <ui:Label name="resultTitle" class="results__title" />
                 <ui:Label name="resultDetail" class="results__detail" />
                 <ui:VisualElement name="finalStandings" />
-                <ui:Button name="rematch" class="rematch" text="Rematch (R)" />
+                <ui:Button name="rematch" class="rematch" text="Rematch (Backspace)" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

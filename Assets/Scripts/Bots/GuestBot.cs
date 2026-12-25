@@ -33,7 +33,7 @@ public class GuestBot : MonoBehaviour
     float nextTurnAround;
     float stuckTime;
     Vector2 aimError;
-    float extraPower;
+    float windup;
 
     void Awake()
     {
@@ -192,22 +192,21 @@ public class GuestBot : MonoBehaviour
 
         // Aim at where the target will be, as well as this bot can judge it.
         float flight = Ballistics.FlightTime(from, target.Chest, hands.LaunchVelocity);
-        Vector3 lead = target.Motor.HorizontalVelocity * (Mathf.Min(flight, 1.2f) * Mathf.Lerp(0.35f, 1f, skill));
+        Vector3 lead = target.Motor.HorizontalVelocity * (Mathf.Min(flight, 1.2f) * Mathf.Lerp(0.2f, 0.9f, skill));
         Vector3 aim = target.Chest + lead;
         Vector3 side = Vector3.Cross(Vector3.up, aim - from).normalized;
         hands.AimPoint = aim + (side * aimError.x + Vector3.up * aimError.y) * distance;
 
-        float power = Mathf.Min(Ballistics.SpeedToReach(from, hands.AimPoint) + extraPower, hands.MaxThrowSpeed);
-        bool ready = hands.IsCharging && hands.ThrowSpeed >= power;
+        bool ready = hands.IsCharging && hands.ChargeAmount >= windup;
         hands.Charge = !ready;
         if (ready) PlanNextThrow();
     }
 
     void PlanNextThrow()
     {
-        float wobble = Mathf.Lerp(0.17f, 0.03f, skill);
+        float wobble = Mathf.Lerp(0.2f, 0.09f, skill);
         aimError = new Vector2(Random.Range(-wobble, wobble), Random.Range(-wobble, wobble) * 0.6f);
-        extraPower = Random.Range(1.5f, 5f);
+        windup = Random.Range(0.45f, 0.9f); // Long enough for people to see it coming.
         nextThrow = Time.time + Mathf.Lerp(2.8f, 1.1f, skill) * Random.Range(0.7f, 1.4f);
     }
 

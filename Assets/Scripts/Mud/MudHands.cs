@@ -9,18 +9,19 @@ using UnityEngine;
 public class MudHands : MonoBehaviour
 {
     [Header("Scooping")]
-    [SerializeField] int maxHandfuls = 3;
-    [SerializeField] float scoopTime = 0.55f;
+    [SerializeField] int maxHandfuls = 5;
+    [SerializeField] float scoopTime = 0.4f;
     [Tooltip("Size of the mark each scoop leaves on the cuffs.")]
-    [SerializeField] float cuffMud = 0.075f;
+    [SerializeField] float cuffMud = 0.045f;
 
     [Header("Throwing")]
-    [SerializeField] float chargeTime = 0.75f;
-    [SerializeField] Vector2 throwSpeed = new(8f, 19f);
+    [SerializeField] float chargeTime = 0.6f;
+    [Tooltip("Speed of a quick throw and of one held back to full power.")]
+    [SerializeField] Vector2 throwSpeed = new(20f, 32f);
     [Tooltip("Seconds after a throw before the next handful is ready.")]
-    [SerializeField] float recovery = 0.35f;
+    [SerializeField] float recovery = 0.32f;
     [Tooltip("Share of normal speed while getting ready to throw.")]
-    [SerializeField, Range(0f, 1f)] float chargingPace = 0.55f;
+    [SerializeField, Range(0f, 1f)] float chargingPace = 0.75f;
 
     [Header("Body")]
     [SerializeField] Transform hand;
@@ -34,7 +35,7 @@ public class MudHands : MonoBehaviour
     public bool Scoop { get; set; }
     /// <summary>Hold to charge a throw, and let go to throw it.</summary>
     public bool Charge { get; set; }
-    /// <summary>World-space point to throw at.</summary>
+    /// <summary>World-space point to throw at. The throw allows for gravity, so it lands exactly there.</summary>
     public Vector3 AimPoint { get; set; }
 
     /// <summary>Stops all scooping and throwing. A throw being charged is dropped, not thrown.</summary>
@@ -54,10 +55,12 @@ public class MudHands : MonoBehaviour
     public float ScoopProgress { get; private set; }
     public bool IsCharging { get; private set; }
     public float ChargeAmount { get; private set; }
-    public float MaxThrowSpeed => throwSpeed.y;
     public float ThrowSpeed => Mathf.Lerp(throwSpeed.x, throwSpeed.y, ChargeAmount);
-    public Vector3 ThrowOrigin => transform.TransformPoint(new Vector3(0.28f, 1.3f, 0.1f));
+    public Vector3 ThrowOrigin => transform.TransformPoint(new Vector3(0.2f, guest.Motor.EyeHeight - 0.12f, 0.24f));
     public Vector3 LaunchVelocity => Ballistics.Aim(ThrowOrigin, AimPoint, ThrowSpeed);
+
+    /// <summary>True when there is mud in the hand, ready to throw.</summary>
+    public bool IsReady => Handfuls > 0 && Time.time >= readyTime;
 
     public event Action Threw;
     /// <summary>Raised when a handful comes out of the mud.</summary>
@@ -138,8 +141,7 @@ public class MudHands : MonoBehaviour
 
     void ShowHeldMud()
     {
-        bool visible = Handfuls > 0 && Time.time >= readyTime;
-        if (heldMud.gameObject.activeSelf != visible) heldMud.gameObject.SetActive(visible);
+        if (heldMud.gameObject.activeSelf != IsReady) heldMud.gameObject.SetActive(IsReady);
         heldMud.localScale = Vector3.one * Mathf.Lerp(0.06f, 0.1f, (Handfuls - 1f) / (maxHandfuls - 1f));
     }
 }

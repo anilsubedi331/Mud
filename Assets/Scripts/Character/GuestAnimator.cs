@@ -60,6 +60,7 @@ public class GuestAnimator : MonoBehaviour
     float cheering;
     float throwAge = ThrowTime;
     Vector2 travel = Vector2.up;
+    float crouched;
     float squash, squashVelocity;
     Vector3 lastVelocity;
     float lastYaw;
@@ -130,6 +131,7 @@ public class GuestAnimator : MonoBehaviour
 
         moving = Damp(moving, Mathf.Clamp01(speed / 1.2f), 16f, dt);
         airborne = Damp(airborne, motor.Grounded ? 0f : 1f, 16f, dt);
+        crouched = motor.CrouchAmount;
         stooped = Damp(stooped, hands.IsScooping ? 1f : 0f, 14f, dt);
         windup = Damp(windup, hands.IsCharging ? 1f : 0f, hands.IsCharging ? 16f : 30f, dt);
         cheering = Damp(cheering, guest.IsCheering ? 1f : 0f, 10f, dt);
@@ -179,12 +181,12 @@ public class GuestAnimator : MonoBehaviour
         float legLength = thighLength + shinLength;
         float sink = legLength - Mathf.Sqrt(legLength * legLength - stepReach * stepReach);
         float rise = -Mathf.Cos((phase - planted * 0.5f) * 2f * FullTurn) * bounce * pace;
-        hips.localPosition = hipsRest + Vector3.up * ((rise - sink) * onFoot - 0.012f - stooped * 0.17f
+        hips.localPosition = hipsRest + Vector3.up * ((rise - sink) * onFoot - 0.012f - stooped * 0.17f - crouched * 0.24f * (1f - stooped)
             - cheering * (0.05f + 0.045f * Mathf.Sin(Time.time * CheerBeat)));
 
         hips.localRotation = Quaternion.Euler(lean.x * 0.4f + stooped * 14f, twist * 9f, lean.y * 0.5f);
         spine.localRotation = Quaternion.Euler(
-            lean.x * 0.6f + breath * 0.8f * (1f - moving) + stooped * 44f - windup * 9f + followThrough * 16f,
+            lean.x * 0.6f + breath * 0.8f * (1f - moving) + stooped * 44f + crouched * 26f * (1f - stooped) - windup * 9f + followThrough * 16f,
             twist * -19f + shoulders,
             lean.y * 0.5f + sway * 1.2f + cheering * 7f * Mathf.Sin(Time.time * CheerBeat * 0.5f));
         spine.localScale = new Vector3(1f + breath * 0.008f, 1f + breath * 0.012f, 1f + breath * 0.016f);
@@ -297,7 +299,7 @@ public class GuestAnimator : MonoBehaviour
         headYaw = Damp(headYaw, target, 7f, dt);
 
         // Cancel most of the body's lean so the face stays up.
-        head.localRotation = Quaternion.Euler(-lean.x * 0.75f - squash * 40f - stooped * 26f, headYaw - windup * 32f, -lean.y * 0.6f);
+        head.localRotation = Quaternion.Euler(-lean.x * 0.75f - squash * 40f - stooped * 26f - crouched * 20f, headYaw - windup * 32f, -lean.y * 0.6f);
 
         // Eyes close for a blink, and squeeze shut with joy when cheering.
         if (Time.time > nextBlink + 0.12f)

@@ -2,48 +2,81 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-/// <summary>Shows how clean everyone is, how much mud you are holding, and how hard you are about to throw.</summary>
+/// <summary>The crosshair, how clean you are, how much mud you are holding, and how everyone else is doing.</summary>
 [RequireComponent(typeof(UIDocument))]
 public class MudFightHud : MonoBehaviour
 {
     const string Hidden = "hidden";
 
+    static readonly (string key, string use)[] Controls =
+    {
+        ("Mouse", "look"), ("Left click", "throw, hold for power"),
+        ("W A S D", "move"), ("Right click", "zoom in"),
+        ("Shift", "sprint"), ("Hold R or E", "scoop mud"),
+        ("Space", "jump"), ("Ctrl or C", "crouch"),
+        ("- and =", "mouse speed"), ("Backspace", "start again"),
+    };
+
     [SerializeField] Guest player;
+    [SerializeField] PlayerView view;
+    [Tooltip("Gap in the middle of the crosshair standing still, and how much running widens it.")]
+    [SerializeField] Vector2 crosshairGap = new(14f, 8f);
 
     readonly List<Guest> ranked = new();
-    readonly List<VisualElement> handfuls = new();
-    Label shirtPercent;
-    Label promptLabel;
-    VisualElement prompt, meter, meterFill, standings;
+    Label shirtPercent, ammoCount, promptLabel;
+    VisualElement ammo, prompt, meter, meterFill, standings;
+    VisualElement barLeft, barRight, barUp, barDown;
     StandingsList standingsList;
+    float gap;
 
     void OnEnable()
     {
         VisualElement root = GetComponent<UIDocument>().rootVisualElement;
         shirtPercent = root.Q<Label>("shirtPercent");
+        ammo = root.Q("ammo");
+        ammoCount = root.Q<Label>("ammoCount");
         promptLabel = root.Q<Label>("promptLabel");
         prompt = root.Q("prompt");
         meter = root.Q("meter");
         meterFill = root.Q("meterFill");
         standings = root.Q("standings");
         standingsList = new StandingsList(standings);
+        (barLeft, barRight, barUp, barDown) = (root.Q("barLeft"), root.Q("barRight"), root.Q("barUp"), root.Q("barDown"));
+        root.Q<Label>("ammoMax").text = $"/ {player.GetComponent<MudHands>().MaxHandfuls} mud";
+        gap = crosshairGap.x;
+        ListControls(root.Q("controls"));
+    }
 
-        handfuls.Clear();
-        for (int i = 1; i <= player.GetComponent<MudHands>().MaxHandfuls; i++)
-            handfuls.Add(root.Q("handful" + i));
+    static void ListControls(VisualElement panel)
+    {
+        panel.Clear();
+        foreach ((string key, string use) in Controls)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("control");
+            var name = new Label(key);
+            name.AddToClassList("control__key");
+            var meaning = new Label(use);
+            meaning.AddToClassList("control__use");
+            row.Add(name);
+            row.Add(meaning);
+            panel.Add(row);
+        }
     }
 
     void LateUpdate()
     {
         MudHands hands = player.Hands;
         StandingsList.SetText(shirtPercent, player.CleanPercent + "%");
-        for (int i = 0; i < handfuls.Count; i++)
-            handfuls[i].EnableInClassList("handful--full", i < hands.Handfuls);
+        StandingsList.SetText(ammoCount, hands.Handfuls.ToString());
+        ammo.EnableInClassList("ammo--empty", hands.Handfuls == 0);
 
-        float progress = hands.IsCharging ? hands.ChargeAmount : hands.ScoopProgress;
-        meter.EnableInClassList(Hidden, !hands.IsCharging && !hands.IsScooping);
-        meterFill.style.width = Length.Percent(progress * 100f);
+        // A quick throw needs no meter, so it only appears once the button is really held.
+        bool holding = hands.IsCharging && hands.ChargeAmount > 0.15f;
+        meter.EnableInClassList(Hidden, !holding && !hands.IsScooping);
+        meterFill.style.width = Length.Percent((hands.IsScooping ? hands.ScoopProgress : hands.ChargeAmount) * 100f);
 
+        ShowCrosshair(hands);
         ShowPrompt(hands);
 
         Guest.RankByCleanliness(ranked);
@@ -51,12 +84,31 @@ public class MudFightHud : MonoBehaviour
         standingsList.Show(ranked);
     }
 
+    void ShowCrosshair(MudHands hands)
+    {
+        float wanted = crosshairGap.x + crosshairGap.y * Mathf.Clamp01(player.Motor.HorizontalVelocity.magnitude / player.Motor.SprintSpeed);
+        if (!player.Motor.Grounded) wanted += crosshairGap.y;
+        wanted = Mathf.Lerp(wanted, crosshairGap.x * 0.8f, view.IsZoomed ? 1f : hands.ChargeAmount);
+        gap = Mathf.Lerp(gap, wanted, 1f - Mathf.Exp(-18f * Time.deltaTime));
+        Spread(barLeft, barRight, barUp, barDown, gap);
+    }
+
+    /// <summary>Moves four bars out from the middle.</summary>
+    public static void Spread(VisualElement left, VisualElement right, VisualElement up, VisualElement down, float distance)
+    {
+        left.style.translate = new Translate(-distance, 0f);
+        right.style.translate = new Translate(distance, 0f);
+        up.style.translate = new Translate(0f, -distance);
+        down.style.translate = new Translate(0f, distance);
+    }
+
     void ShowPrompt(MudHands hands)
     {
         bool nearMud = MudPuddle.InReach(player.transform.position);
-        string message = hands.IsScooping || hands.IsCharging ? ""
-            : nearMud && hands.Handfuls < hands.MaxHandfuls ? "Hold E to scoop mud"
-            : !nearMud && hands.Handfuls == 0 ? "Find a puddle to get mud"
+        string message = Time.time - view.MouseSpeedChangedAt < 1.5f ? $"Mouse speed {view.MouseSpeed:0.0}"
+            : hands.IsScooping || hands.IsCharging ? ""
+            : nearMud && hands.Handfuls < hands.MaxHandfuls ? "Hold R to scoop mud"
+            : !nearMud && hands.Handfuls == 0 ? "Out of mud! Find a puddle"
             : "";
 
         prompt.EnableInClassList(Hidden, message.Length == 0);

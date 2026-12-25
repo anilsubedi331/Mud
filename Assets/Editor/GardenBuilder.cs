@@ -15,6 +15,7 @@ public static class GardenBuilder
 {
     const float HalfSize = 14f;
     const float HedgeHeight = 1.9f;
+    const float NearClip = 0.05f;
 
     static readonly Vector3 PlayerSpot = new(0f, 0f, -10.5f);
     static readonly (string name, Vector3 spot, float skill)[] Rivals =
@@ -40,7 +41,7 @@ public static class GardenBuilder
         BuildLight();
         Transform garden = BuildGarden(out GardenProps props, out MuddyGround lawn);
         BuildMudWorld(props, lawn);
-        GameObject player = BuildPlayer(PlayerSpot, props);
+        GameObject player = BuildPlayer(PlayerSpot);
         if (withRivals) BuildRivals(garden);
         UIDocument hud = BuildHud(player);
         if (withRivals) BuildRound(player, hud);
@@ -142,7 +143,6 @@ public static class GardenBuilder
 
         props.Cottage();
         props.FarTrees(95);
-        BuildCameraWalls(garden);
         garden.gameObject.AddComponent<WarmUp>();
 
         var ground = new GameObject("Ground");
@@ -174,22 +174,6 @@ public static class GardenBuilder
         area.center = new Vector3(0f, 0.3f, 0f);
         area.size = new Vector3(radii.x * 1.55f, 1f, radii.y * 1.55f);
         pit.AddComponent<MudPuddle>();
-    }
-
-    /// <summary>
-    /// Unseen walls above the hedges keep the camera inside the garden. On this layer they never
-    /// stop mud or block aiming.
-    /// </summary>
-    static void BuildCameraWalls(Transform garden)
-    {
-        for (int i = 0; i < 4; i++)
-        {
-            var wall = new GameObject("Camera Wall") { layer = LayerMask.NameToLayer("Ignore Raycast") };
-            wall.transform.SetParent(garden, false);
-            wall.transform.rotation = Quaternion.Euler(0f, i * 90f, 0f);
-            wall.transform.position = wall.transform.rotation * new Vector3(0f, 5f, HalfSize);
-            wall.AddComponent<BoxCollider>().size = new Vector3(HalfSize * 2f, 10f, 1.1f);
-        }
     }
 
     static void BuildMudWorld(GardenProps props, MuddyGround lawn)
@@ -258,7 +242,9 @@ public static class GardenBuilder
         var document = hud.AddComponent<UIDocument>();
         document.panelSettings = settings;
         document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/MudFight.uxml");
-        Connect(hud.AddComponent<MudFightHud>(), ("player", player.GetComponent<Guest>()));
+        var guest = player.GetComponent<Guest>();
+        Connect(hud.AddComponent<MudFightHud>(), ("player", guest), ("view", Object.FindAnyObjectByType<PlayerView>()));
+        Connect(hud.AddComponent<HitHud>(), ("player", guest), ("view", Object.FindAnyObjectByType<PlayerView>()));
         return document;
     }
 
@@ -271,54 +257,42 @@ public static class GardenBuilder
 
         var playerCamera = Object.FindAnyObjectByType<CinemachineCamera>();
         var brain = Object.FindAnyObjectByType<CinemachineBrain>();
-        brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.7f);
 
         var view = new GameObject("Winner Camera").AddComponent<CinemachineCamera>();
         view.Priority = 10; // Takes over from the player's camera whenever it is switched on.
         view.Lens.FieldOfView = 38f;
         view.Lens.NearClipPlane = 0.1f;
         Connect(view.gameObject.AddComponent<WinnerCamera>(), ("round", round), ("player", guest),
-            ("orbit", Object.FindAnyObjectByType<CameraOrbit>()), ("playerCamera", playerCamera), ("brain", brain));
+            ("playerView", Object.FindAnyObjectByType<PlayerView>()), ("playerCamera", playerCamera), ("brain", brain));
     }
 
     static InputActionAsset LoadActions() =>
         AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions");
 
-    static GameObject BuildPlayer(Vector3 position, GardenProps props)
+    static GameObject BuildPlayer(Vector3 position)
     {
         InputActionAsset actions = LoadActions();
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GuestBuilder.PathOf("You"));
         var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         player.transform.position = position;
-        Connect(player.AddComponent<PlayerInputReader>(), ("actions", actions));
 
-        Material chalk = GardenProps.LoadMaterial("Aim", "Universal Render Pipeline/Unlit");
-        chalk.SetColor("_BaseColor", Color.white);
-        Connect(player.AddComponent<AimPreview>(), ("material", chalk), ("dotMesh", props.MudBall()), ("landingMesh", props.LandingRing()));
+        var camera = new GameObject("Main Camera") { tag = "MainCamera" };
+        camera.AddComponent<Camera>().nearClipPlane = NearClip;
+        camera.AddComponent<AudioListener>();
+        // Cut straight between the player's eyes and the winner, because gliding out of a head looks odd.
+        camera.AddComponent<CinemachineBrain>().DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+        camera.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
 
-        var orbit = new GameObject("Camera Orbit").AddComponent<CameraOrbit>();
-        Connect(orbit, ("actions", actions), ("player", player.transform));
-
-        var view = new GameObject("Main Camera") { tag = "MainCamera" };
-        view.AddComponent<Camera>().nearClipPlane = 0.1f;
-        view.AddComponent<AudioListener>();
-        view.AddComponent<CinemachineBrain>();
-        view.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
-        view.transform.position = new Vector3(0f, 2f, -4f);
-
-        var follow = new GameObject("Follow Camera").AddComponent<CinemachineCamera>();
-        follow.Follow = orbit.transform;
-        follow.Lens.FieldOfView = 55f;
-        follow.Lens.NearClipPlane = 0.1f;
-        var rig = follow.gameObject.AddComponent<CinemachineThirdPersonFollow>();
-        rig.CameraDistance = 4f;
-        rig.ShoulderOffset = new Vector3(0.45f, 0f, 0f);
-        rig.VerticalArmLength = 0.25f;
-        rig.CameraSide = 1f;
-        rig.Damping = new Vector3(0.12f, 0.35f, 0.18f);
-        rig.AvoidObstacles.Enabled = true;
-        rig.AvoidObstacles.CollisionFilter = LayerMask.GetMask("Default", "Ignore Raycast");
-        rig.AvoidObstacles.IgnoreTag = "Player";
+        var eyes = new GameObject("Player View").AddComponent<CinemachineCamera>();
+        eyes.transform.position = position + Vector3.up * 1.36f;
+        eyes.Lens.FieldOfView = 68f;
+        eyes.Lens.NearClipPlane = NearClip;
+        camera.transform.position = eyes.transform.position;
+        var view = eyes.gameObject.AddComponent<PlayerView>();
+        var guest = player.GetComponent<Guest>();
+        FirstPersonHands arms = GuestBuilder.BuildHands("You", guest, view);
+        Connect(view, ("actions", actions), ("player", guest), ("arms", arms));
+        Connect(player.AddComponent<PlayerInputReader>(), ("actions", actions), ("view", view));
         return player;
     }
 

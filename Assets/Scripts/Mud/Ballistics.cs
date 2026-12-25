@@ -18,15 +18,8 @@ public static class Ballistics
 
         float squared = speed * speed;
         float reachable = squared * squared - Gravity * (Gravity * distance * distance + 2f * offset.y * squared);
-        float slope = reachable < 0f ? 1f : (squared - Mathf.Sqrt(reachable)) / (Gravity * distance);
+        float slope = reachable < 0f ? squared / (Gravity * distance) : (squared - Mathf.Sqrt(reachable)) / (Gravity * distance);
         return (flat / distance + Vector3.up * slope).normalized * speed;
-    }
-
-    /// <summary>The slowest throw that can still reach the target.</summary>
-    public static float SpeedToReach(Vector3 from, Vector3 target)
-    {
-        Vector3 offset = target - from;
-        return Mathf.Sqrt(Gravity * (offset.y + offset.magnitude));
     }
 
     public static float FlightTime(Vector3 from, Vector3 target, Vector3 velocity)

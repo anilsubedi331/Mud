@@ -740,9 +740,6 @@ public class GardenProps
         mesh.RecalculateBounds();
     });
 
-    public Mesh LandingRing() => SaveProp("Landing Ring", new PropSketch(), sketch =>
-        sketch.Turned(WhitePaint, Vector3.zero, Color.white, 40, new Vector2(0.8f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0.03f), new Vector2(0.8f, 0.03f), new Vector2(0.8f, 0f)));
-
     /// <summary>A few curved blades that share one root, 1 high.</summary>
     public Mesh GrassTuft() => SaveMesh("Grass Tuft", mesh =>
     {

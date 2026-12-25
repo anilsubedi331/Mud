@@ -99,16 +99,13 @@ struct PartySurface
     half reflection;
 };
 
-half3 LightSurface(PartySurface s, float3 positionWS, float4 positionCS)
+// Takes the sun's shadow from a chosen spot, which is usually the surface itself.
+half3 LightSurface(PartySurface s, float3 positionWS, float3 shadowSpot)
 {
     half3 view = GetWorldSpaceNormalizeViewDir(positionWS);
-    Light sun = GetMainLight(TransformWorldToShadowCoord(positionWS), positionWS, half4(1, 1, 1, 1));
+    Light sun = GetMainLight(TransformWorldToShadowCoord(shadowSpot), shadowSpot, half4(1, 1, 1, 1));
     half shadow = sun.shadowAttenuation;
-
     half openness = s.openness;
-    #if defined(_SCREEN_SPACE_OCCLUSION)
-        openness *= SampleAmbientOcclusion(GetNormalizedScreenSpaceUV(positionCS));
-    #endif
 
     half facing = dot(s.normal, sun.direction);
     half lit = saturate(facing);
@@ -135,6 +132,14 @@ half3 LightSurface(PartySurface s, float3 positionWS, float4 positionCS)
     color += s.fuzz * pow(1.0 - nv, 3.0) * AmbientLight(s.normal) * openness * s.albedo;
     color = lerp(color, mirrored, saturate(mirror)) + highlight;
     return AddHaze(color, positionWS);
+}
+
+half3 LightSurface(PartySurface s, float3 positionWS, float4 positionCS)
+{
+    #if defined(_SCREEN_SPACE_OCCLUSION)
+        s.openness *= SampleAmbientOcclusion(GetNormalizedScreenSpaceUV(positionCS));
+    #endif
+    return LightSurface(s, positionWS, positionWS);
 }
 
 // ---------------------------------------------------------------- Shadows and depth

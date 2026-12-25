@@ -31,6 +31,25 @@ Shader "Clean White Shirt/Guest"
             half _Weave;
             half _Strands;
         CBUFFER_END
+
+        // Set on the player's own arms in first person, and 0 on everything else. They keep their
+        // size when the camera zooms, and are drawn in front so they never poke through a wall.
+        float _InHand;
+
+        float4 PlaceOnScreen(float3 positionWS)
+        {
+            float4 position = TransformWorldToHClip(positionWS);
+            if (_InHand > 0.0)
+            {
+                position.xy *= _InHand;
+                #if UNITY_REVERSED_Z
+                    position.z = lerp(position.w, position.z, 0.08);
+                #else
+                    position.z = lerp(-position.w, position.z, 0.08);
+                #endif
+            }
+            return position;
+        }
         ENDHLSL
 
         Pass
@@ -73,7 +92,7 @@ Shader "Clean White Shirt/Guest"
             {
                 Varyings output;
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.positionCS = PlaceOnScreen(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.rest = input.rest;
                 output.color = input.color;
@@ -138,6 +157,13 @@ Shader "Clean White Shirt/Guest"
                         s.glow *= 1.0 - mud;
                     }
                 }
+                if (_InHand > 0.0)
+                {
+                    // One spot just above the shoulder decides if the arms are in the sun, so the
+                    // player's own unseen head never casts a shadow over them.
+                    float3 aboveShoulder = _WorldSpaceCameraPos + GetMainLight().direction * 0.75;
+                    return half4(LightSurface(s, input.positionWS, aboveShoulder), 1.0);
+                }
                 return half4(LightSurface(s, input.positionWS, input.positionCS), 1.0);
             }
             ENDHLSL
@@ -170,7 +196,7 @@ Shader "Clean White Shirt/Guest"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            float4 Vert(float4 positionOS : POSITION) : SV_POSITION { return TransformObjectToHClip(positionOS.xyz); }
+            float4 Vert(float4 positionOS : POSITION) : SV_POSITION { return PlaceOnScreen(TransformObjectToWorld(positionOS.xyz)); }
             half Frag(float4 positionCS : SV_POSITION) : SV_Target { return positionCS.z; }
             ENDHLSL
         }

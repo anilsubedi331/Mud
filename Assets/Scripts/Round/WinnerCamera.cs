@@ -7,7 +7,7 @@ public class WinnerCamera : MonoBehaviour
 {
     [SerializeField] MudFightRound round;
     [SerializeField] Guest player;
-    [SerializeField] CameraOrbit orbit;
+    [SerializeField] PlayerView playerView;
     [SerializeField] CinemachineCamera playerCamera;
     [SerializeField] CinemachineBrain brain;
     [SerializeField] float distance = 3.8f;
@@ -37,8 +37,8 @@ public class WinnerCamera : MonoBehaviour
     void ReturnToPlayer()
     {
         view.enabled = false;
-        orbit.enabled = true;
-        orbit.LookAhead();
+        playerView.enabled = true;
+        playerView.LookAhead();
 
         // Everyone has jumped back to their starting spots, so cut there instead of gliding.
         playerCamera.PreviousStateIsValid = false;
@@ -47,8 +47,8 @@ public class WinnerCamera : MonoBehaviour
 
     void ShowWinner()
     {
-        // Switching the orbit off also frees the mouse for the rematch button.
-        orbit.enabled = false;
+        // Leaving the player's eyes also shows their body and frees the mouse for the rematch button.
+        playerView.enabled = false;
 
         Guest star = round.Winners[0];
         foreach (Guest winner in round.Winners)
@@ -86,7 +86,7 @@ public class WinnerCamera : MonoBehaviour
 
     float Space(Guest star, Vector3 side)
     {
-        int mask = LayerMask.GetMask("Default", "Ignore Raycast");
+        int mask = LayerMask.GetMask("Default");
         return Physics.SphereCast(star.Chest, BodyClearance, side, out RaycastHit hit, distance + BodyClearance, mask, QueryTriggerInteraction.Ignore)
             ? hit.distance
             : distance;

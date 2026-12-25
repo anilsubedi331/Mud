@@ -12,7 +12,7 @@ public class RoundHud : MonoBehaviour
     [SerializeField] float hurryTime = 10f;
     [SerializeField] float goMessageTime = 0.9f;
 
-    VisualElement play, aiming, results;
+    VisualElement play, aiming, controls, results;
     Label clock, announcement, resultTitle, resultDetail;
     Button rematch;
     StandingsList finalStandings;
@@ -22,6 +22,7 @@ public class RoundHud : MonoBehaviour
         VisualElement root = GetComponent<UIDocument>().rootVisualElement;
         play = root.Q("play");
         aiming = root.Q("aiming");
+        controls = root.Q("controls");
         results = root.Q("results");
         clock = root.Q<Label>("clock");
         announcement = root.Q<Label>("announcement");
@@ -47,6 +48,7 @@ public class RoundHud : MonoBehaviour
         play.EnableInClassList(Hidden, finished);
         results.EnableInClassList(Hidden, !finished);
         aiming.EnableInClassList(Hidden, phase != MudFightRound.Phase.Fighting);
+        controls.EnableInClassList(Hidden, phase != MudFightRound.Phase.GetReady);
         if (finished) ShowResults();
     }
 

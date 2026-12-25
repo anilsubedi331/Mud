@@ -59,6 +59,7 @@ public class ClothingDirt : MonoBehaviour
     Bounds space;
     MaterialPropertyBlock block;
     bool needsUpload;
+    readonly List<Renderer> copies = new();
     float totalArea;
     float dirtyArea;
 
@@ -66,6 +67,8 @@ public class ClothingDirt : MonoBehaviour
     public float Cleanliness => totalArea > 0f ? Mathf.Clamp01(1f - dirtyArea / totalArea) : 1f;
 
     public event Action Changed;
+
+    bool HasMud { get; set; }
 
     void Awake()
     {
@@ -130,6 +133,13 @@ public class ClothingDirt : MonoBehaviour
         Changed?.Invoke();
     }
 
+    /// <summary>Shows the same mud on another copy of part of the body, such as the arms seen in first person.</summary>
+    public void AlsoShowOn(Renderer copy)
+    {
+        copies.Add(copy);
+        Show(copy, HasMud);
+    }
+
     void Fill(Vector3 centre, float radius)
     {
         float reach = radius * SpeckReach;
@@ -171,11 +181,13 @@ public class ClothingDirt : MonoBehaviour
 
     void Upload(bool hasMud)
     {
+        HasMud = hasMud;
         needsUpload = false;
         volume.SetPixelData(voxels, 0);
         volume.Apply(false);
         Show(body, hasMud);
         foreach (Renderer part in headParts) Show(part, hasMud);
+        foreach (Renderer copy in copies) Show(copy, hasMud);
     }
 
     void Show(Renderer part, bool hasMud)

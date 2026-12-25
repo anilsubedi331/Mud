@@ -24,40 +24,43 @@
     background-color: rgba(42, 32, 37, 0.72);
 }
 
-.shirt-panel {
+.vitals {
     left: 28px;
     bottom: 28px;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
 }
 
-.shirt-percent {
-    font-size: 44px;
-    min-width: 116px;
-    -unity-text-align: middle-left;
+.ammo {
+    right: 28px;
+    bottom: 28px;
+    flex-direction: row;
+    align-items: flex-end;
 }
 
-.shirt-caption {
-    font-size: 18px;
-    margin-right: 22px;
+.big-number {
+    font-size: 56px;
+    padding: 0;
+    margin: 0 10px 0 0;
 }
 
-.handful {
-    width: 24px;
-    height: 24px;
-    margin-left: 7px;
-    border-radius: 12px;
-    border-width: 2px;
-    border-color: rgba(248, 245, 238, 0.45);
+.vitals__percent {
+    min-width: 144px;
 }
 
-.handful--full {
-    background-color: rgb(140, 88, 50);
-    border-color: rgb(248, 245, 238);
+.ammo__caption {
+    font-size: 24px;
+    padding: 0;
+    margin-bottom: 9px;
+    color: rgba(248, 245, 238, 0.8);
+}
+
+.ammo--empty .big-number {
+    color: rgb(255, 128, 112);
 }
 
 .standings {
-    right: 28px;
+    left: 28px;
     top: 28px;
     min-width: 230px;
 }
@@ -80,36 +83,146 @@
 }
 
 .controls {
-    right: 28px;
-    bottom: 28px;
-    font-size: 17px;
+    left: 50%;
+    bottom: 120px;
+    width: 800px;
+    translate: -50% 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    font-size: 19px;
+    padding: 18px 26px;
+}
+
+.control {
+    flex-direction: row;
+    width: 50%;
+    height: 32px;
+    align-items: center;
+}
+
+.control__key {
+    width: 128px;
+    color: rgb(255, 214, 120);
+}
+
+.control__use {
     -unity-font-style: normal;
 }
 
+/* Everything in the middle of the screen hangs from one point, so it all stays centred. */
 .crosshair {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 120px;
-    height: 80px;
-    translate: -50% -50%;
-    align-items: center;
-    justify-content: center;
+    width: 0;
+    height: 0;
 }
 
-.crosshair__dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 5px;
+.crosshair__bar {
+    position: absolute;
+    border-width: 1px;
+    border-color: rgba(20, 14, 16, 0.85);
+    background-color: rgb(255, 252, 244);
+}
+
+.crosshair__bar--across {
+    width: 16px;
+    height: 6px;
+    left: -8px;
+    top: -3px;
+}
+
+.crosshair__bar--upright {
+    width: 6px;
+    height: 16px;
+    left: -3px;
+    top: -8px;
+}
+
+.hit-marker {
+    position: absolute;
+    width: 0;
+    height: 0;
+    rotate: 45deg;
+}
+
+.hit-marker__bar {
+    position: absolute;
+    border-width: 1px;
+    border-color: rgba(20, 14, 16, 0.85);
+    background-color: rgb(255, 196, 76);
+}
+
+.hit-marker__bar--across {
+    width: 17px;
+    height: 5px;
+    left: -8.5px;
+    top: -2.5px;
+}
+
+.hit-marker__bar--upright {
+    width: 5px;
+    height: 17px;
+    left: -2.5px;
+    top: -8.5px;
+}
+
+.hit-score {
+    position: absolute;
+    left: 34px;
+    top: -46px;
+    font-size: 32px;
+    color: rgb(255, 196, 76);
+    -unity-text-outline-width: 1.5px;
+    -unity-text-outline-color: rgb(42, 32, 37);
+}
+
+.feed {
+    position: absolute;
+    right: 28px;
+    top: 28px;
+    align-items: flex-end;
+}
+
+.feed__row {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    height: 40px;
+    padding: 0 14px;
+    margin-bottom: 7px;
+    border-radius: 10px;
     border-width: 2px;
-    border-color: rgba(42, 32, 37, 0.8);
-    background-color: rgb(248, 245, 238);
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.feed__row--mine {
+    border-color: rgb(255, 196, 76);
+}
+
+.feed__row--hurt {
+    border-color: rgb(232, 86, 70);
+}
+
+.feed__word {
+    margin: 0 9px;
+    -unity-font-style: normal;
+    color: rgba(248, 245, 238, 0.8);
+}
+
+.feed__lost {
+    margin-left: 10px;
+}
+
+.feed .standing__color {
+    margin-right: 7px;
 }
 
 .meter {
     position: absolute;
-    bottom: 10px;
-    width: 76px;
+    left: -44px;
+    top: 34px;
+    width: 88px;
     height: 10px;
     padding: 2px;
     border-radius: 5px;

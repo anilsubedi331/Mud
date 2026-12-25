@@ -11,7 +11,7 @@ using static Sdf;
 /// run Clean White Shirt > Build Guests again; anything using the prefabs updates with it.
 /// Everything is sculpted standing up with the arms held out, then bent by the skeleton.
 /// </summary>
-public static class GuestBuilder
+public static partial class GuestBuilder
 {
     const string Folder = "Assets/Characters";
 

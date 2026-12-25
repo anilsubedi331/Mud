@@ -407,17 +407,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ebf1911d46b794f2fa0a187def645620, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterMotor
-  walkSpeed: 4.2
-  sprintSpeed: 6.8
-  acceleration: 32
-  braking: 42
-  airAcceleration: 12
+  walkSpeed: 4.8
+  sprintSpeed: 7
+  acceleration: 60
+  braking: 60
+  airAcceleration: 14
   turnSpeed: 720
   jumpHeight: 1.15
   riseGravity: 24
   fallGravity: 34
   coyoteTime: 0.1
   jumpBuffer: 0.12
+  crouchedHeight: 1.15
+  eyeHeight: {x: 0.9, y: 1.36}
+  crouchTime: 0.14
+  crouchedPace: 0.5
   filthySpeed: 0.6
 --- !u!114 &2945176228589898968
 MonoBehaviour:
@@ -452,13 +456,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eafecfd8d6a5446aca829fc9dad11854, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MudHands
-  maxHandfuls: 3
-  scoopTime: 0.55
-  cuffMud: 0.075
-  chargeTime: 0.75
-  throwSpeed: {x: 8, y: 19}
-  recovery: 0.35
-  chargingPace: 0.55
+  maxHandfuls: 5
+  scoopTime: 0.4
+  cuffMud: 0.045
+  chargeTime: 0.6
+  throwSpeed: {x: 20, y: 32}
+  recovery: 0.32
+  chargingPace: 0.75
   hand: {fileID: 3056433604161738714}
   heldMud: {fileID: 7961465338706631385}
 --- !u!114 &8585818850359559857
@@ -476,6 +480,7 @@ MonoBehaviour:
   displayName: Plum
   color: {r: 0.5803922, g: 0.28235295, b: 0.72156864, a: 1}
   hitPush: 4.5
+  hitSize: 0.122
 --- !u!114 &4172434510984251872
 MonoBehaviour:
   m_ObjectHideFlags: 0
