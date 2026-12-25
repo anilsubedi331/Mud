@@ -321,3 +321,15 @@
 .hidden {
     display: none;
 }
+
+/* Shown while the keyboard and mouse are going somewhere other than the game. */
+.click-to-play {
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(20, 14, 18, 0.45);
+}
+
+.click-to-play__label {
+    padding: 24px 44px;
+    font-size: 52px;
+}

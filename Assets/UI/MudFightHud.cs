@@ -24,7 +24,7 @@ public class MudFightHud : MonoBehaviour
 
     readonly List<Guest> ranked = new();
     Label shirtPercent, ammoCount, promptLabel;
-    VisualElement ammo, prompt, meter, meterFill, standings;
+    VisualElement ammo, prompt, meter, meterFill, standings, clickToPlay;
     VisualElement barLeft, barRight, barUp, barDown;
     StandingsList standingsList;
     float gap;
@@ -40,6 +40,7 @@ public class MudFightHud : MonoBehaviour
         meter = root.Q("meter");
         meterFill = root.Q("meterFill");
         standings = root.Q("standings");
+        clickToPlay = root.Q("clickToPlay");
         standingsList = new StandingsList(standings);
         (barLeft, barRight, barUp, barDown) = (root.Q("barLeft"), root.Q("barRight"), root.Q("barUp"), root.Q("barDown"));
         root.Q<Label>("ammoMax").text = $"/ {player.GetComponent<MudHands>().MaxHandfuls} mud";
@@ -78,6 +79,10 @@ public class MudFightHud : MonoBehaviour
 
         ShowCrosshair(hands);
         ShowPrompt(hands);
+
+        // Without this, a click on another window looks as if the player is stuck.
+        bool listening = Application.isFocused && UnityEngine.Cursor.lockState == CursorLockMode.Locked;
+        clickToPlay.EnableInClassList(Hidden, listening || !view.isActiveAndEnabled);
 
         Guest.RankByCleanliness(ranked);
         standings.EnableInClassList(Hidden, ranked.Count < 2);

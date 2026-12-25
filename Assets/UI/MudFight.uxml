@@ -38,6 +38,9 @@
             <ui:Label name="clock" class="panel clock hidden" text="2:00" picking-mode="Ignore" />
             <ui:Label name="announcement" class="announcement hidden" picking-mode="Ignore" />
         </ui:VisualElement>
+        <ui:VisualElement name="clickToPlay" class="layer click-to-play hidden" picking-mode="Ignore">
+            <ui:Label class="panel click-to-play__label" text="Click here to play" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement name="results" class="layer results hidden" picking-mode="Ignore">
             <ui:VisualElement class="panel results__card">
                 <ui:Label name="resultTitle" class="results__title" />
