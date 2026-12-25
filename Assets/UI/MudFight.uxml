@@ -1,0 +1,37 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="MudFight.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="play" class="layer" picking-mode="Ignore">
+            <ui:VisualElement name="aiming" class="layer" picking-mode="Ignore">
+                <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore">
+                    <ui:VisualElement class="crosshair__dot" picking-mode="Ignore" />
+                    <ui:VisualElement name="meter" class="meter hidden" picking-mode="Ignore">
+                        <ui:VisualElement name="meterFill" class="meter__fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="prompt" class="prompt hidden" picking-mode="Ignore">
+                    <ui:Label name="promptLabel" class="panel prompt__label" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="panel shirt-panel" picking-mode="Ignore">
+                <ui:Label name="shirtPercent" class="shirt-percent" text="100%" picking-mode="Ignore" />
+                <ui:Label class="shirt-caption" text="clean" picking-mode="Ignore" />
+                <ui:VisualElement name="handful1" class="handful" picking-mode="Ignore" />
+                <ui:VisualElement name="handful2" class="handful" picking-mode="Ignore" />
+                <ui:VisualElement name="handful3" class="handful" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="standings" class="panel standings" picking-mode="Ignore" />
+            <ui:Label class="panel controls" text="Hold E: scoop mud&#10;Hold left mouse: aim, let go to throw&#10;R: start again" picking-mode="Ignore" />
+            <ui:Label name="clock" class="panel clock hidden" text="2:00" picking-mode="Ignore" />
+            <ui:Label name="announcement" class="announcement hidden" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="results" class="layer results hidden" picking-mode="Ignore">
+            <ui:VisualElement class="panel results__card">
+                <ui:Label name="resultTitle" class="results__title" />
+                <ui:Label name="resultDetail" class="results__detail" />
+                <ui:VisualElement name="finalStandings" />
+                <ui:Button name="rematch" class="rematch" text="Rematch (R)" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
