@@ -20,7 +20,8 @@ public class GuestAnimator : MonoBehaviour
     [SerializeField] Transform hips;
     [SerializeField] Transform spine;
     [SerializeField] Transform head;
-    [SerializeField] Transform eyes;
+    [SerializeField] GameObject eyes;
+    [SerializeField] GameObject eyelids;
     [SerializeField] Side left;
     [SerializeField] Side right;
 
@@ -298,9 +299,15 @@ public class GuestAnimator : MonoBehaviour
         // Cancel most of the body's lean so the face stays up.
         head.localRotation = Quaternion.Euler(-lean.x * 0.75f - squash * 40f - stooped * 26f, headYaw - windup * 32f, -lean.y * 0.6f);
 
+        // Eyes close for a blink, and squeeze shut with joy when cheering.
         if (Time.time > nextBlink + 0.12f)
             nextBlink = Time.time + Random.Range(1.6f, 4.5f);
-        eyes.localScale = new Vector3(1f, Time.time > nextBlink ? 0.12f : 1f, 1f);
+        bool closed = Time.time > nextBlink || cheering > 0.5f;
+        if (eyelids.activeSelf != closed)
+        {
+            eyelids.SetActive(closed);
+            eyes.SetActive(!closed);
+        }
     }
 
     static float Damp(float from, float to, float rate, float dt) =>

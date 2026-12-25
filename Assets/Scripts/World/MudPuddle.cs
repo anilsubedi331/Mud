@@ -13,7 +13,7 @@ public class MudPuddle : MonoBehaviour
     [Tooltip("Average seconds between splashes while someone moves through the mud.")]
     [SerializeField] float splashInterval = 0.3f;
     [SerializeField] float minimumSpeed = 1f;
-    [SerializeField] Vector2 splatSize = new(0.07f, 0.12f);
+    [SerializeField] Vector2 splatSize = new(0.06f, 0.1f);
     [SerializeField] float stepSplashHeight = 0.45f;
     [SerializeField] float jumpSplashHeight = 1.15f;
     [SerializeField] int jumpSplats = 9;

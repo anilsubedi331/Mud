@@ -6,24 +6,23 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
-using Ring = MeshSketch.Ring;
 
 /// <summary>
-/// Builds the garden scenes: one to try the character alone, and a mud fight against bots.
+/// Lays out the garden party and builds its scenes: one to try the character alone, and a mud
+/// fight against bots. Move things around here and run Clean White Shirt > Build Mud Fight again.
 /// </summary>
 public static class GardenBuilder
 {
-    const string Folder = "Assets/World/Garden";
     const float HalfSize = 14f;
+    const float HedgeHeight = 1.9f;
 
-    static readonly GuestBuilder.Look[] Rivals =
+    static readonly Vector3 PlayerSpot = new(0f, 0f, -10.5f);
+    static readonly (string name, Vector3 spot, float skill)[] Rivals =
     {
-        new("Blue", Palette.Blue, Palette.DeepSkin, Palette.BlackHair),
-        new("Gold", Palette.Gold, Palette.PaleSkin, Palette.GingerHair),
-        new("Plum", Palette.Plum, Palette.TanSkin, Palette.FairHair),
+        ("Blue", new Vector3(-10.5f, 0f, 4f), 0.35f),
+        ("Gold", new Vector3(10.8f, 0f, 2.6f), 0.5f),
+        ("Plum", new Vector3(0f, GardenProps.DeckHeight, 9.6f), 0.65f),
     };
-    static readonly float[] RivalSkill = { 0.35f, 0.5f, 0.65f };
-    static readonly Vector3[] RivalSpots = { new(-9f, 0f, 6f), new(9.5f, 0f, 5f), new(0.5f, 0f, 11.5f) };
 
     [MenuItem("Clean White Shirt/Build Character Garden")]
     public static void BuildPractice() => Build("Assets/Scenes/CharacterGarden.unity", false);
@@ -37,13 +36,11 @@ public static class GardenBuilder
             return;
 
         GuestBuilder.Build();
-        System.IO.Directory.CreateDirectory(Folder);
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
         BuildLight();
-        Transform garden = BuildGarden();
-        BuildMudWorld();
-        GameObject player = BuildPlayer(new Vector3(0f, 0f, -9f));
+        Transform garden = BuildGarden(out GardenProps props, out MuddyGround lawn);
+        BuildMudWorld(props, lawn);
+        GameObject player = BuildPlayer(PlayerSpot, props);
         if (withRivals) BuildRivals(garden);
         UIDocument hud = BuildHud(player);
         if (withRivals) BuildRound(player, hud);
@@ -55,54 +52,136 @@ public static class GardenBuilder
 
     static void BuildLight()
     {
+        // Late afternoon, so shadows are long and everything is edged with gold.
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.color = Palette.Sun;
-        sun.intensity = 1.9f;
+        sun.intensity = 2.1f;
         sun.shadows = LightShadows.Soft;
-        sun.shadowStrength = 0.85f;
-        sun.transform.rotation = Quaternion.Euler(46f, -38f, 0f);
+        sun.transform.rotation = Quaternion.Euler(37f, 142f, 0f);
         RenderSettings.sun = sun;
+        RenderSettings.skybox = GardenProps.LoadMaterial("Sky", "Clean White Shirt/Sky");
+        RenderSettings.ambientMode = AmbientMode.Flat;
+        RenderSettings.ambientLight = Color.gray;
 
-        RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = Color.Lerp(Palette.Sky, Palette.Sun, 0.5f) * 1.25f;
-        RenderSettings.ambientEquatorColor = Palette.Horizon;
-        RenderSettings.ambientGroundColor = Palette.Bounce;
-
-        Material sky = LoadMaterial("Sky", Shader.Find("Skybox/Procedural"));
-        sky.SetColor("_SkyTint", Palette.Sky);
-        sky.SetColor("_GroundColor", Palette.Horizon);
-        sky.SetFloat("_Exposure", 1.15f);
-        sky.SetFloat("_AtmosphereThickness", 0.7f);
-        RenderSettings.skybox = sky;
-
-        var volume = new GameObject("Post Processing").AddComponent<Volume>();
-        volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/SampleSceneProfile.asset");
+        const string profilePath = "Assets/World/Party Look.asset";
+        AssetDatabase.DeleteAsset(profilePath);
+        var look = ScriptableObject.CreateInstance<VolumeProfile>();
+        AssetDatabase.CreateAsset(look, profilePath);
+        var tones = look.Add<Tonemapping>();
+        tones.mode.Override(TonemappingMode.Neutral);
+        var colors = look.Add<ColorAdjustments>();
+        colors.postExposure.Override(0.12f);
+        colors.contrast.Override(10f);
+        colors.saturation.Override(6f);
+        var glow = look.Add<Bloom>();
+        glow.threshold.Override(1.05f);
+        glow.intensity.Override(0.45f);
+        glow.scatter.Override(0.62f);
+        var edges = look.Add<Vignette>();
+        edges.intensity.Override(0.2f);
+        edges.smoothness.Override(0.5f);
+        foreach (VolumeComponent part in look.components) AssetDatabase.AddObjectToAsset(part, look);
+        new GameObject("Party Look").AddComponent<Volume>().sharedProfile = look;
     }
 
-    static Transform BuildGarden()
+    static Transform BuildGarden(out GardenProps props, out MuddyGround lawn)
     {
         Transform garden = new GameObject("Garden").transform;
-        Material light = Paint("Lawn Light", Palette.LawnLight), dark = Paint("Lawn Dark", Palette.LawnDark);
-        Material hedge = Paint("Hedge", Palette.Hedge), stone = Paint("Stone", Palette.Stone), white = Paint("White Paint", Palette.Trousers);
+        var land = new GroundSketch();
+        props = new GardenProps(garden, land);
 
-        // Mown stripes.
-        const int stripes = 14;
-        float width = HalfSize * 2f / stripes;
-        for (int i = 0; i < stripes; i++)
-            Box("Lawn", garden, i % 2 == 0 ? light : dark,
-                new Vector3(-HalfSize + width * (i + 0.5f), -0.25f, 0f), new Vector3(width, 0.5f, HalfSize * 2f));
+        AddPit(garden, land, new Vector2(1f, -0.6f), new Vector2(3.1f, 2.3f), 12f);
+        AddPit(garden, land, new Vector2(-9f, -8.6f), new Vector2(2.4f, 1.8f), -20f);
+        AddPit(garden, land, new Vector2(-9.4f, 9.6f), new Vector2(2.2f, 1.7f), 25f);
+        AddPit(garden, land, new Vector2(9.6f, -8f), new Vector2(2.1f, 1.7f), 8f);
+        Vector2[] path = { new(0f, -14f), new(-0.4f, -9.5f), new(-2.6f, -5f), new(-3.4f, -0.5f), new(-2f, 4f), new(0f, 7f) };
+        land.Paths.Add(path);
 
-        // Hedges with square corner posts.
-        for (int i = 0; i < 4; i++)
+        props.Hedges(HalfSize, HedgeHeight);
+        props.Gate(-HalfSize);
+        props.Pavilion(new Vector3(0f, 0f, 9.8f));
+        props.Oak(new Vector2(-5.8f, 3.4f));
+        props.PartyTable("Cake Table", new Vector2(6.6f, 4.6f), 76f, true);
+        props.PartyTable("Drinks Table", new Vector2(-4.6f, -8.8f), 9f, false);
+        props.StoneWall("Tall Stone Wall", new Vector2(-10.6f, -1.2f), 4.2f, 1f, 90f);
+        props.StoneWall("Low Stone Wall", new Vector2(10.4f, -2.8f), 3.4f, 0.55f, 84f);
+        props.Screen("Long Clipped Hedge", new Vector2(4.6f, -6.4f), new Vector3(2.8f, 1.45f, 0.9f), -6f);
+        props.Screen("Short Clipped Hedge", new Vector2(-6.4f, -3.6f), new Vector3(2.4f, 1.45f, 0.9f), 80f);
+        props.HayBales(new Vector2(10.6f, 9.6f), 32f);
+        props.BarrelAndCrates(new Vector2(5.2f, 11.6f), 12f);
+        foreach (float side in new[] { -1f, 1f })
         {
-            Quaternion turn = Quaternion.Euler(0f, i * 90f, 0f);
-            Box("Hedge", garden, hedge, turn * new Vector3(0f, 0.9f, HalfSize), new Vector3(HalfSize * 2f, 1.8f, 1.1f), turn);
-            Box("Hedge Corner", garden, hedge, turn * new Vector3(HalfSize, 1.2f, HalfSize), new Vector3(1.6f, 2.4f, 1.6f), turn);
+            props.PottedBall(props.OnGround(new Vector2(side * 1.95f, 6.75f)), 0.42f, side < 0f ? 1 : 2);
+            props.PottedBall(props.OnGround(new Vector2(side * 2.7f, -12.7f)), 0.46f, side < 0f ? 3 : 4);
         }
+        props.SteppingStones(path);
 
-        // Unseen walls above the hedges keep the camera inside the garden. On this layer they
-        // never stop mud or block aiming.
+        // Flags and lights criss-cross overhead, high enough to throw under.
+        Vector3 Tie(float x, float z) => new(x, land.Height(x, z), z);
+        Vector3 west = Tie(-12.9f, -4.4f), east = Tie(12.9f, 0.4f), south = Tie(3.6f, -12.9f), southWest = Tie(-7f, -12.9f);
+        const float poleHeight = 3.9f;
+        foreach (Vector3 pole in new[] { west, east, south, southWest }) props.Pole(pole, poleHeight);
+        Vector3 top = Vector3.up * (poleHeight - 0.1f), oak = new(-5.6f, 3.9f, 2.9f), roof = new(0f, 4.3f, 9.7f);
+        props.Bunting("Bunting A", west + top, oak, 0.55f);
+        props.Bunting("Bunting B", oak + new Vector3(0.3f, 0f, 0.7f), roof, 0.5f);
+        props.Bunting("Bunting C", roof, east + top, 1f);
+        props.Bunting("Bunting D", southWest + top, south + top, 0.8f);
+        props.Lights("Lights A", oak + new Vector3(0.4f, 0.1f, 0f), east + top, 1.1f);
+        props.Lights("Lights B", oak + new Vector3(0f, 0.1f, -0.4f), south + top, 1.1f);
+        props.Lights("Lights C", west + top, southWest + top, 0.7f);
+
+        Color white = new(1f, 0.98f, 0.95f), pink = new(0.97f, 0.42f, 0.5f), yellow = new(1f, 0.8f, 0.25f), violet = new(0.62f, 0.42f, 0.9f), red = new(0.9f, 0.2f, 0.2f);
+        const float bed = HalfSize - 0.85f;
+        props.Flowers("North West Flowers", new Vector2(-12f, bed), new Vector2(-4.6f, bed), 40, white, pink, violet);
+        props.Flowers("North East Flowers", new Vector2(6.8f, bed), new Vector2(12f, bed), 42, yellow, white, red);
+        props.Flowers("West Flowers", new Vector2(-bed, 1f), new Vector2(-bed, 11f), 44, violet, white, yellow);
+        props.Flowers("East Flowers", new Vector2(bed, 2f), new Vector2(bed, 8f), 46, red, pink, white);
+        props.Flowers("South East Flowers", new Vector2(4.4f, -bed), new Vector2(12f, -bed), 48, pink, yellow, white);
+        props.Flowers("South West Flowers", new Vector2(-12f, -bed), new Vector2(-7.8f, -bed), 50, white, red, yellow);
+
+        props.Cottage();
+        props.FarTrees(95);
+        BuildCameraWalls(garden);
+        garden.gameObject.AddComponent<WarmUp>();
+
+        var ground = new GameObject("Ground");
+        ground.transform.SetParent(garden, false);
+        Mesh shape = GardenProps.SaveMesh("Ground", land.WriteTo);
+        var filter = ground.AddComponent<MeshFilter>();
+        filter.sharedMesh = shape;
+        var renderer = ground.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = GardenProps.LoadMaterial("Ground", "Clean White Shirt/Ground");
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        ground.AddComponent<MeshCollider>().sharedMesh = shape;
+        lawn = ground.AddComponent<MuddyGround>();
+        var grass = ground.AddComponent<GrassField>();
+        grass.enabled = false;
+        Connect(grass, ("ground", filter), ("tuft", props.GrassTuft()), ("material", GardenProps.LoadMaterial("Grass", "Clean White Shirt/Grass")));
+        grass.enabled = true;
+        return garden;
+    }
+
+    /// <summary>A hollow full of mud, with the area where people can scoop from it.</summary>
+    static void AddPit(Transform garden, GroundSketch land, Vector2 centre, Vector2 radii, float turn)
+    {
+        land.Pits.Add(new GroundSketch.Pit { Centre = centre, Radii = radii, Turn = turn });
+        var pit = new GameObject("Mud Pit");
+        pit.transform.SetParent(garden, false);
+        pit.transform.SetPositionAndRotation(new Vector3(centre.x, 0f, centre.y), Quaternion.Euler(0f, turn, 0f));
+        var area = pit.AddComponent<BoxCollider>();
+        area.isTrigger = true;
+        area.center = new Vector3(0f, 0.3f, 0f);
+        area.size = new Vector3(radii.x * 1.55f, 1f, radii.y * 1.55f);
+        pit.AddComponent<MudPuddle>();
+    }
+
+    /// <summary>
+    /// Unseen walls above the hedges keep the camera inside the garden. On this layer they never
+    /// stop mud or block aiming.
+    /// </summary>
+    static void BuildCameraWalls(Transform garden)
+    {
         for (int i = 0; i < 4; i++)
         {
             var wall = new GameObject("Camera Wall") { layer = LayerMask.NameToLayer("Ignore Raycast") };
@@ -111,61 +190,13 @@ public static class GardenBuilder
             wall.transform.position = wall.transform.rotation * new Vector3(0f, 5f, HalfSize);
             wall.AddComponent<BoxCollider>().size = new Vector3(HalfSize * 2f, 10f, 1.1f);
         }
-
-        // A small stage, with steps on one side and a ramp on the other.
-        var stage = new Vector3(0f, 0f, 8f);
-        Box("Stage", garden, white, stage + new Vector3(0f, 0.45f, 0f), new Vector3(5f, 0.9f, 3.4f));
-        for (int i = 0; i < 3; i++)
-            Box("Step", garden, stone, stage + new Vector3(-2.5f - 0.2f - i * 0.4f, 0.3375f - i * 0.1125f, 0f), new Vector3(0.4f, 0.675f - i * 0.225f, 2f));
-        const float rampRun = 2.8f, rampRise = 0.9f;
-        float rampAngle = Mathf.Atan2(rampRise, rampRun) * Mathf.Rad2Deg;
-        Quaternion slope = Quaternion.Euler(0f, 0f, -rampAngle);
-        Box("Ramp", garden, stone, stage + new Vector3(2.5f + rampRun / 2f, rampRise / 2f, 0f) - slope * new Vector3(0f, 0.1f, 0f),
-            new Vector3(new Vector2(rampRun, rampRise).magnitude, 0.2f, 2f), slope);
-
-        // Garden walls to jump over and onto.
-        Box("Low Wall", garden, stone, new Vector3(-7.5f, 0.25f, 0f), new Vector3(0.6f, 0.5f, 4f));
-        Box("High Wall", garden, stone, new Vector3(-9.5f, 0.5f, 0f), new Vector3(0.9f, 1f, 4f));
-
-        // Cover to hide behind.
-        Box("Topiary", garden, hedge, new Vector3(3.2f, 0.75f, -4.6f), new Vector3(2.6f, 1.5f, 0.9f));
-        Box("Topiary", garden, hedge, new Vector3(-3.6f, 0.75f, 3f), new Vector3(0.9f, 1.5f, 2.6f));
-        Box("Topiary", garden, hedge, new Vector3(9.8f, 0.75f, -1.8f), new Vector3(0.9f, 1.5f, 2.6f));
-        Box("Table", garden, white, new Vector3(-4.5f, 0.45f, -8f), new Vector3(2.6f, 0.9f, 1.1f));
-
-        BuildPuddle(garden, new Vector3(5.5f, 0f, 0.5f));
-        BuildPuddle(garden, new Vector3(-9f, 0f, -7.5f));
-        BuildPuddle(garden, new Vector3(-8.5f, 0f, 9.5f));
-        return garden;
     }
 
-    static void BuildMudWorld()
+    static void BuildMudWorld(GardenProps props, MuddyGround lawn)
     {
-        Material mud = PaintMud("Thrown Mud", 0.72f);
-        mud.enableInstancing = true;
-        Mesh ball = SaveMesh("Mud Ball", sketch => GuestBuilder.SculptMudBall(sketch, mud));
-        Mesh splat = SaveMesh("Mud Splat", sketch =>
-        {
-            // A flat puddle with uneven fingers, plus a few drops flung clear of it.
-            sketch.Blob(mud, Matrix4x4.identity, new Vector3(1f, 0.014f, 1f), direction =>
-            {
-                float angle = Mathf.Atan2(direction.x, direction.z);
-                float fingers = 0.78f + 0.09f * Mathf.Sin(angle * 3f + 0.6f) + 0.08f * Mathf.Sin(angle * 5f + 2f) + 0.045f * Mathf.Sin(angle * 9f);
-                return new Vector3(direction.x * fingers, direction.y, direction.z * fingers);
-            });
-            foreach (var (x, z, size) in new[] { (0.85f, 0.35f, 0.08f), (-0.75f, 0.6f, 0.1f), (-0.3f, -0.93f, 0.07f), (0.55f, -0.75f, 0.05f), (0.1f, 0.96f, 0.05f) })
-                sketch.Blob(mud, Matrix4x4.Translate(new Vector3(x, 0f, z)), new Vector3(size, 0.01f, size));
-        });
-
         var world = new GameObject("Mud World").AddComponent<MudWorld>();
-        Connect(world, ("ballMesh", ball), ("splatMesh", splat), ("mud", mud), ("droplets", BuildDroplets(world.transform, ball, mud)));
-
-        var sounds = new SerializedObject(SoundBuilder.Connect(world.gameObject.AddComponent<MudSounds>(), new[] { ("splats", "Splat"), ("smacks", "Smack") }));
-        SerializedProperty speakers = sounds.FindProperty("sources");
-        speakers.arraySize = 6;
-        for (int i = 0; i < speakers.arraySize; i++)
-            speakers.GetArrayElementAtIndex(i).objectReferenceValue = SoundBuilder.Speaker("Splat Sounds " + (i + 1), world.transform, Vector3.zero);
-        sounds.ApplyModifiedPropertiesWithoutUndo();
+        Mesh ball = props.MudBall();
+        Connect(world, ("ballMesh", ball), ("splatMesh", props.MudSplat()), ("mud", props.Mud), ("droplets", BuildDroplets(world.transform, ball, props.Mud)), ("ground", lawn));
     }
 
     static ParticleSystem BuildDroplets(Transform parent, Mesh ball, Material mud)
@@ -196,14 +227,12 @@ public static class GardenBuilder
 
     static void BuildRivals(Transform garden)
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GuestBuilder.PrefabPath);
-        for (int i = 0; i < Rivals.Length; i++)
+        foreach (var (name, spot, skill) in Rivals)
         {
-            var rival = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            rival.transform.SetPositionAndRotation(RivalSpots[i], Quaternion.LookRotation(Vector3.ProjectOnPlane(-RivalSpots[i], Vector3.up)));
-            GuestBuilder.Dress(rival, Rivals[i]);
+            var rival = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(GuestBuilder.PathOf(name)));
+            rival.transform.SetPositionAndRotation(spot, Quaternion.LookRotation(Vector3.ProjectOnPlane(-spot, Vector3.up)));
             var bot = new SerializedObject(rival.AddComponent<GuestBot>());
-            bot.FindProperty("skill").floatValue = RivalSkill[i];
+            bot.FindProperty("skill").floatValue = skill;
             bot.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -238,9 +267,6 @@ public static class GardenBuilder
         var guest = player.GetComponent<Guest>();
         var round = new GameObject("Round").AddComponent<MudFightRound>();
         Connect(round, ("actions", LoadActions()));
-        round.gameObject.AddComponent<AudioSource>().playOnAwake = false;
-        SoundBuilder.Connect(round.gameObject.AddComponent<RoundSounds>(),
-            new[] { ("count", "Count"), ("go", "Go"), ("tick", "Tick"), ("whistle", "Whistle"), ("cheer", "Cheer") });
         Connect(hud.gameObject.AddComponent<RoundHud>(), ("round", round), ("player", guest));
 
         var playerCamera = Object.FindAnyObjectByType<CinemachineCamera>();
@@ -258,44 +284,17 @@ public static class GardenBuilder
     static InputActionAsset LoadActions() =>
         AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions");
 
-    static void BuildPuddle(Transform garden, Vector3 position)
-    {
-        Material mud = PaintMud("Mud", 0.8f);
-        Mesh mesh = SaveMesh("Puddle", sketch =>
-        {
-            sketch.Loft(mud, Matrix4x4.identity, new Ring(-0.02f, 2f, 1.5f), new Ring(0.012f, 1.95f, 1.45f), new Ring(0.02f, 1.7f, 1.25f), new Ring(0.014f, 1.2f, 0.9f));
-            foreach (var (x, z, size) in new[] { (1.5f, 0.9f, 0.8f), (-1.6f, -0.7f, 0.9f), (-1.1f, 1.1f, 0.7f), (2.5f, -0.2f, 0.35f), (0.4f, -1.75f, 0.4f) })
-                sketch.Loft(mud, Matrix4x4.Translate(new Vector3(x, 0f, z)),
-                    new Ring(-0.02f, size, size), new Ring(0.01f, size * 0.95f, size * 0.93f), new Ring(0.017f, size * 0.8f, size * 0.78f));
-        });
-
-        var puddle = new GameObject("Mud Puddle");
-        puddle.transform.SetParent(garden, false);
-        puddle.transform.position = position;
-        puddle.AddComponent<MeshFilter>().sharedMesh = mesh;
-        puddle.AddComponent<MeshRenderer>().sharedMaterial = mud;
-        var area = puddle.AddComponent<BoxCollider>();
-        area.isTrigger = true;
-        area.center = new Vector3(0f, 0.4f, 0f);
-        area.size = new Vector3(3.6f, 0.8f, 2.6f);
-        puddle.AddComponent<MudPuddle>();
-    }
-
-    static GameObject BuildPlayer(Vector3 position)
+    static GameObject BuildPlayer(Vector3 position, GardenProps props)
     {
         InputActionAsset actions = LoadActions();
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GuestBuilder.PrefabPath);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GuestBuilder.PathOf("You"));
         var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         player.transform.position = position;
-        GuestBuilder.NameGuest(player, "You", Palette.Accent);
         Connect(player.AddComponent<PlayerInputReader>(), ("actions", actions));
 
-        Material chalk = LoadMaterial("Aim", Shader.Find("Universal Render Pipeline/Unlit"));
-        chalk.SetColor("_BaseColor", Palette.Shirt);
-        chalk.enableInstancing = true;
-        Connect(player.AddComponent<AimPreview>(), ("material", chalk),
-            ("dotMesh", AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/Mud Ball.asset")),
-            ("landingMesh", AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/Mud Splat.asset")));
+        Material chalk = GardenProps.LoadMaterial("Aim", "Universal Render Pipeline/Unlit");
+        chalk.SetColor("_BaseColor", Color.white);
+        Connect(player.AddComponent<AimPreview>(), ("material", chalk), ("dotMesh", props.MudBall()), ("landingMesh", props.LandingRing()));
 
         var orbit = new GameObject("Camera Orbit").AddComponent<CameraOrbit>();
         Connect(orbit, ("actions", actions), ("player", player.transform));
@@ -321,63 +320,6 @@ public static class GardenBuilder
         rig.AvoidObstacles.CollisionFilter = LayerMask.GetMask("Default", "Ignore Raycast");
         rig.AvoidObstacles.IgnoreTag = "Player";
         return player;
-    }
-
-    static Mesh SaveMesh(string name, System.Action<MeshSketch> sculpt)
-    {
-        string path = $"{Folder}/{name}.asset";
-        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if (mesh == null)
-        {
-            mesh = new Mesh();
-            AssetDatabase.CreateAsset(mesh, path);
-        }
-
-        var sketch = new MeshSketch();
-        sculpt(sketch);
-        sketch.WriteTo(mesh);
-        EditorUtility.SetDirty(mesh);
-        return mesh;
-    }
-
-    static void Box(string name, Transform parent, Material material, Vector3 position, Vector3 size, Quaternion rotation = default)
-    {
-        GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        box.name = name;
-        box.transform.SetParent(parent, false);
-        box.transform.SetPositionAndRotation(position, rotation == default ? Quaternion.identity : rotation);
-        box.transform.localScale = size;
-        box.GetComponent<MeshRenderer>().sharedMaterial = material;
-    }
-
-    static Material Paint(string name, Color color, float smoothness = 0.1f)
-    {
-        Material material = LoadMaterial(name, Shader.Find("Universal Render Pipeline/Lit"));
-        material.SetColor("_BaseColor", color);
-        material.SetFloat("_Smoothness", smoothness);
-        return material;
-    }
-
-    /// <summary>Wet mud that glints in the sun but does not mirror the sky, which would turn it purple.</summary>
-    static Material PaintMud(string name, float smoothness)
-    {
-        Material material = Paint(name, Palette.Mud, smoothness);
-        material.SetFloat("_EnvironmentReflections", 0f);
-        material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
-        return material;
-    }
-
-    static Material LoadMaterial(string name, Shader shader)
-    {
-        string path = $"{Folder}/{name}.mat";
-        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material == null)
-        {
-            material = new Material(shader);
-            AssetDatabase.CreateAsset(material, path);
-        }
-        EditorUtility.SetDirty(material);
-        return material;
     }
 
     static void Connect(Component component, params (string property, Object value)[] links)

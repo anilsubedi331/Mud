@@ -50,9 +50,9 @@ public class Guest : MonoBehaviour
 
         // The collider is a little wider than the body, so carry the mud on to the clothes.
         Vector3 centre = point + direction * 0.12f;
-        Dirt.AddMud(centre, 0.19f);
+        Dirt.AddMud(centre, 0.165f);
         for (int i = 0; i < 4; i++)
-            Dirt.AddMud(centre + Random.insideUnitSphere * 0.3f, Random.Range(0.07f, 0.11f));
+            Dirt.AddMud(centre + Random.insideUnitSphere * 0.3f, Random.Range(0.06f, 0.095f));
 
         Motor.Shove(new Vector3(direction.x, 0f, direction.z).normalized * hitPush);
         Hands.InterruptScoop();

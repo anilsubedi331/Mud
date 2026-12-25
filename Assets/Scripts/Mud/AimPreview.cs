@@ -42,8 +42,9 @@ public class AimPreview : MonoBehaviour
             if (MudWorld.Sweep(before, position, guest, out RaycastHit hit))
             {
                 Quaternion flat = Quaternion.FromToRotation(Vector3.up, hit.normal);
+                // Lifted clear of the grass.
                 float size = hit.transform.TryGetComponent(out Guest _) ? landingSizeOnGuest : landingSize;
-                landing.Add(Matrix4x4.TRS(hit.point + hit.normal * 0.02f, flat, new Vector3(size, 1f, size)));
+                landing.Add(Matrix4x4.TRS(hit.point + hit.normal * 0.09f, flat, new Vector3(size, 1f, size)));
                 break;
             }
 

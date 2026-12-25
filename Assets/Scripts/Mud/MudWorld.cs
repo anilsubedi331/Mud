@@ -15,6 +15,7 @@ public class MudWorld : MonoBehaviour
     [SerializeField] Mesh splatMesh;
     [SerializeField] Material mud;
     [SerializeField] ParticleSystem droplets;
+    [SerializeField] MuddyGround ground;
     [SerializeField] Vector2 splatSize = new(0.32f, 0.5f);
 
     struct Ball
@@ -55,6 +56,7 @@ public class MudWorld : MonoBehaviour
     {
         StopFlyingMud();
         droplets.Clear();
+        ground.Clear();
         splatCount = oldestSplat = 0;
     }
 
@@ -139,6 +141,8 @@ public class MudWorld : MonoBehaviour
 
         if (hit.transform.TryGetComponent(out Guest victim))
             victim.TakeMud(hit.point, direction, ball.Thrower);
+        else if (hit.transform == ground.transform)
+            ground.Splat(hit.point, Random.Range(splatSize.x, splatSize.y));
         else
             AddSplat(hit.point, hit.normal);
         Landed?.Invoke(hit.point, victim);

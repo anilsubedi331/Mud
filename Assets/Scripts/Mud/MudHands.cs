@@ -12,7 +12,7 @@ public class MudHands : MonoBehaviour
     [SerializeField] int maxHandfuls = 3;
     [SerializeField] float scoopTime = 0.55f;
     [Tooltip("Size of the mark each scoop leaves on the cuffs.")]
-    [SerializeField] float cuffMud = 0.09f;
+    [SerializeField] float cuffMud = 0.075f;
 
     [Header("Throwing")]
     [SerializeField] float chargeTime = 0.75f;
